@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Financial Stability Partner Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Montserrat', sans-serif; }
+    
+    .gradient-yellow {
+      background: linear-gradient(135deg, #FFF56D 0%, #FEEB00 100%);
+    }
+    
+    .card-shadow {
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    
+    .benefit-card {
+      cursor: grab;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .benefit-card:active {
+      cursor: grabbing;
+    }
+    
+    .benefit-card.dragging {
+      opacity: 0.7;
+      transform: scale(1.05) rotate(2deg);
+      z-index: 100;
+    }
+    
+    .employee-card {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .employee-card.drag-over {
+      transform: scale(1.02);
+      box-shadow: 0 0 0 3px #FFE600, 0 12px 40px rgba(255, 230, 0, 0.3);
+    }
+    
+    .employee-card.correct {
+      background: linear-gradient(135deg, #8DDE00 0%, #6BC700 100%) !important;
+      animation: successPulse 0.6s ease-out;
+    }
+    
+    .employee-card.incorrect {
+      animation: errorShake 0.5s ease-out;
+    }
+    
+    @keyframes successPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    
+    @keyframes errorShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); background: #FF2D7A; }
+      40% { transform: translateX(8px); background: #FF2D7A; }
+      60% { transform: translateX(-8px); background: #FF2D7A; }
+      80% { transform: translateX(8px); }
+    }
+    
+    .success-badge {
+      animation: badgePop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    @keyframes badgePop {
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    .icon-accent {
+      stroke: #000000;
+      stroke-width: 2;
+      fill: none;
+    }
+    
+    .icon-fill {
+      fill: #FFE600;
+    }
+    
+    .completion-overlay {
+      animation: fadeIn 0.5s ease-out;
+    }
+    
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-white overflow-auto">
+  <div id="app-container" class="min-h-full w-full"><!-- Header -->
+   <header class="gradient-yellow py-6 px-4">
+    <div class="max-w-6xl mx-auto text-center">
+     <h1 id="game-title" class="text-2xl md:text-3xl font-extrabold text-black tracking-tight">The Financial Stability Partner Simulator</h1>
+     <p id="instruction-text" class="mt-2 text-sm md:text-base font-medium text-black/80">Match the right financial benefit to each employee to reduce stress and boost retention</p>
+    </div>
+   </header><!-- Progress Indicator -->
+   <div class="bg-black py-3 px-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-center gap-4"><span class="text-white font-semibold text-sm">Retention Score:</span>
+     <div class="flex gap-2">
+      <div id="score-1" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center transition-all"><span class="text-white/50 text-xs">1</span>
+      </div>
+      <div id="score-2" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center transition-all"><span class="text-white/50 text-xs">2</span>
+      </div>
+      <div id="score-3" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center transition-all"><span class="text-white/50 text-xs">3</span>
+      </div>
+     </div><span id="score-label" class="text-yellow-400 font-bold">0/3 Retained</span>
+    </div>
+   </div><!-- Main Game Area -->
+   <main class="max-w-6xl mx-auto px-4 py-8"><!-- Employee Cards Section -->
+    <div class="mb-8">
+     <div class="flex items-center gap-2 mb-4">
+      <svg class="w-5 h-5" viewbox="0 0 24 24"><circle cx="12" cy="8" r="4" class="icon-accent" /> <path d="M4 20c0-4 4-6 8-6s8 2 8 6" class="icon-accent" /> <circle cx="12" cy="8" r="2" class="icon-fill" />
+      </svg>
+      <h2 class="text-lg font-bold text-black">At-Risk Employees</h2><span class="text-xs font-medium text-black/50 bg-gray-100 px-2 py-1 rounded-full">DROP ZONE</span>
+     </div>
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-4"><!-- Employee 1 -->
+      <div id="employee-1" class="employee-card bg-white rounded-2xl card-shadow p-5 border-2 border-transparent" data-correct="student-debt" data-matched="false">
+       <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3">
+         <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+          <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+          </svg>
+         </div>
+         <div>
+          <h3 class="font-bold text-black text-sm">Early-Career Talent</h3><span class="text-xs text-black/50">Junior Analyst</span>
+         </div>
+        </div>
+        <div id="status-1" class="stress-indicator flex items-center gap-1 bg-pink-100 text-pink-600 px-2 py-1 rounded-full">
+         <svg class="w-3 h-3" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+         </svg><span class="text-xs font-semibold">HIGH RISK</span>
+        </div>
+       </div>
+       <div id="stressor-1" class="bg-gray-50 rounded-xl p-3 mb-3">
+        <p class="text-xs text-black/70 leading-relaxed"><span class="font-semibold text-pink-600">⚠️ Stressor:</span> Highly stressed about educational loans and considering leaving the company for a job that pays just $2,000 more a year.</p>
+       </div>
+       <div id="dropzone-1" class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center min-h-[60px] flex items-center justify-center transition-all"><span class="text-xs text-gray-400 font-medium">Drop benefit here</span>
+       </div>
+       <div id="success-1" class="hidden mt-3 bg-black rounded-xl p-3 success-badge">
+        <p class="text-xs text-white leading-relaxed"><span class="font-bold text-yellow-400">✓ ROI Success:</span> Assisting with student loans reduces immediate daily stress, retaining this employee far better than a minor $2,000 salary bump.</p>
+       </div>
+      </div><!-- Employee 2 -->
+      <div id="employee-2" class="employee-card bg-white rounded-2xl card-shadow p-5 border-2 border-transparent" data-correct="financial-coaching" data-matched="false">
+       <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3">
+         <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+          <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+          </svg>
+         </div>
+         <div>
+          <h3 class="font-bold text-black text-sm">Mid-Level Manager</h3><span class="text-xs text-black/50">Operations Lead</span>
+         </div>
+        </div>
+        <div id="status-2" class="stress-indicator flex items-center gap-1 bg-pink-100 text-pink-600 px-2 py-1 rounded-full">
+         <svg class="w-3 h-3" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+         </svg><span class="text-xs font-semibold">HIGH RISK</span>
+        </div>
+       </div>
+       <div id="stressor-2" class="bg-gray-50 rounded-xl p-3 mb-3">
+        <p class="text-xs text-black/70 leading-relaxed"><span class="font-semibold text-pink-600">⚠️ Stressor:</span> Overwhelmed by rising daily living expenses and living paycheck to paycheck. Needs help with budgeting.</p>
+       </div>
+       <div id="dropzone-2" class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center min-h-[60px] flex items-center justify-center transition-all"><span class="text-xs text-gray-400 font-medium">Drop benefit here</span>
+       </div>
+       <div id="success-2" class="hidden mt-3 bg-black rounded-xl p-3 success-badge">
+        <p class="text-xs text-white leading-relaxed"><span class="font-bold text-yellow-400">✓ ROI Success:</span> Offering one-on-one personal finance coaching and budgeting tools builds deep trust and daily financial confidence.</p>
+       </div>
+      </div><!-- Employee 3 -->
+      <div id="employee-3" class="employee-card bg-white rounded-2xl card-shadow p-5 border-2 border-transparent" data-correct="enhanced-savings" data-matched="false">
+       <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3">
+         <div class="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center">
+          <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+          </svg>
+         </div>
+         <div>
+          <h3 class="font-bold text-black text-sm">Senior Specialist</h3><span class="text-xs text-black/50">Technical Expert</span>
+         </div>
+        </div>
+        <div id="status-3" class="stress-indicator flex items-center gap-1 bg-pink-100 text-pink-600 px-2 py-1 rounded-full">
+         <svg class="w-3 h-3" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+         </svg><span class="text-xs font-semibold">HIGH RISK</span>
+        </div>
+       </div>
+       <div id="stressor-3" class="bg-gray-50 rounded-xl p-3 mb-3">
+        <p class="text-xs text-black/70 leading-relaxed"><span class="font-semibold text-pink-600">⚠️ Stressor:</span> Anxious about long-term financial security and not having enough money put away for the future.</p>
+       </div>
+       <div id="dropzone-3" class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center min-h-[60px] flex items-center justify-center transition-all"><span class="text-xs text-gray-400 font-medium">Drop benefit here</span>
+       </div>
+       <div id="success-3" class="hidden mt-3 bg-black rounded-xl p-3 success-badge">
+        <p class="text-xs text-white leading-relaxed"><span class="font-bold text-yellow-400">✓ ROI Success:</span> Offering a 401(k) plan with auto-enrollment and a strong employer match secures their long-term loyalty.</p>
+       </div>
+      </div>
+     </div>
+    </div><!-- Benefits Cards Section -->
+    <div id="benefits-section">
+     <div class="flex items-center gap-2 mb-4">
+      <svg class="w-5 h-5" viewbox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" class="icon-accent" /> <rect x="7" y="10" width="4" height="4" class="icon-fill" /> <line x1="13" y1="10" x2="17" y2="10" class="icon-accent" /> <line x1="13" y1="14" x2="17" y2="14" class="icon-accent" />
+      </svg>
+      <h2 class="text-lg font-bold text-black">Financial Wellness Benefits</h2><span class="text-xs font-medium text-black/50 bg-yellow-100 px-2 py-1 rounded-full">DRAG TO MATCH</span>
+     </div>
+     <div id="benefits-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"><!-- Benefit 1: Student Debt Relief -->
+      <div id="benefit-student-debt" class="benefit-card gradient-yellow rounded-2xl p-5 card-shadow" draggable="true" data-benefit="student-debt">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-black flex items-center justify-center">
+         <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewbox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z" />
+         </svg>
+        </div>
+        <div>
+         <h3 class="font-bold text-black text-sm">Student Debt Relief</h3><span class="text-xs text-black/60">Education loan assistance</span>
+        </div>
+       </div>
+       <p class="text-xs text-black/70 leading-relaxed">Company-sponsored student loan repayment program helping employees pay down educational debt faster.</p>
+       <div class="mt-3 flex items-center gap-1 text-xs font-semibold text-black/50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+        </svg> Drag to match
+       </div>
+      </div><!-- Benefit 2: Financial Coaching -->
+      <div id="benefit-financial-coaching" class="benefit-card gradient-yellow rounded-2xl p-5 card-shadow" draggable="true" data-benefit="financial-coaching">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-black flex items-center justify-center">
+         <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewbox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+         </svg>
+        </div>
+        <div>
+         <h3 class="font-bold text-black text-sm">Financial Coaching</h3><span class="text-xs text-black/60">Personal finance guidance</span>
+        </div>
+       </div>
+       <p class="text-xs text-black/70 leading-relaxed">One-on-one sessions with certified financial coaches plus budgeting tools and resources.</p>
+       <div class="mt-3 flex items-center gap-1 text-xs font-semibold text-black/50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+        </svg> Drag to match
+       </div>
+      </div><!-- Benefit 3: Enhanced Savings -->
+      <div id="benefit-enhanced-savings" class="benefit-card gradient-yellow rounded-2xl p-5 card-shadow" draggable="true" data-benefit="enhanced-savings">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-black flex items-center justify-center">
+         <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewbox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
+         </svg>
+        </div>
+        <div>
+         <h3 class="font-bold text-black text-sm">Enhanced Savings</h3><span class="text-xs text-black/60">Retirement &amp; savings plans</span>
+        </div>
+       </div>
+       <p class="text-xs text-black/70 leading-relaxed">401(k) with auto-enrollment, generous employer matching, and additional savings incentives.</p>
+       <div class="mt-3 flex items-center gap-1 text-xs font-semibold text-black/50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+        </svg> Drag to match
+       </div>
+      </div>
+     </div>
+    </div>
+   </main><!-- Completion Overlay -->
+   <div id="completion-overlay" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="completion-overlay bg-white rounded-3xl p-8 max-w-md w-full text-center card-shadow">
+     <div class="w-20 h-20 mx-auto mb-6 rounded-full gradient-yellow flex items-center justify-center">
+      <svg class="w-10 h-10 text-black" fill="currentColor" viewbox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+      </svg>
+     </div>
+     <h2 class="text-2xl font-extrabold text-black mb-2">Mission Complete!</h2>
+     <p class="text-black/70 mb-6">You've successfully matched all financial wellness benefits to the right employees. Your strategic HR approach has reduced stress and improved retention across the board.</p>
+     <div class="bg-gray-50 rounded-xl p-4 mb-6">
+      <p class="text-xs text-black/50 uppercase font-semibold mb-2">Key Insight</p>
+      <p class="text-sm text-black font-medium">Targeted financial benefits are often more effective than blanket salary increases at reducing employee stress and improving retention.</p>
+     </div><button id="restart-btn" class="w-full bg-black text-white font-bold py-3 px-6 rounded-xl hover:bg-gray-800 transition-all"> Play Again </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: "The Financial Stability Partner Simulator",
+      instruction_text: "Match the right financial benefit to each employee to reduce stress and boost retention",
+      primary_color: "#FFE600",
+      secondary_color: "#000000",
+      background_color: "#FFFFFF",
+      accent_color: "#8DDE00",
+      text_color: "#000000",
+      font_family: "Montserrat"
+    };
+
+    let config = { ...defaultConfig };
+    let score = 0;
+    let draggedElement = null;
+
+    // Element SDK initialization
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          applyConfig();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.background_color || defaultConfig.background_color,
+              set: (value) => {
+                cfg.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => cfg.secondary_color || defaultConfig.secondary_color,
+              set: (value) => {
+                cfg.secondary_color = value;
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            },
+            {
+              get: () => cfg.text_color || defaultConfig.text_color,
+              set: (value) => {
+                cfg.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => cfg.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                cfg.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => cfg.accent_color || defaultConfig.accent_color,
+              set: (value) => {
+                cfg.accent_color = value;
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => cfg.font_family || defaultConfig.font_family,
+            set: (value) => {
+              cfg.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ["game_title", cfg.game_title || defaultConfig.game_title],
+          ["instruction_text", cfg.instruction_text || defaultConfig.instruction_text]
+        ])
+      });
+    }
+
+    function applyConfig() {
+      const titleEl = document.getElementById('game-title');
+      const instructionEl = document.getElementById('instruction-text');
+      const body = document.body;
+      const appContainer = document.getElementById('app-container');
+
+      if (titleEl) titleEl.textContent = config.game_title || defaultConfig.game_title;
+      if (instructionEl) instructionEl.textContent = config.instruction_text || defaultConfig.instruction_text;
+
+      body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+      body.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+
+      // Apply text color to headings
+      document.querySelectorAll('h1, h2, h3').forEach(el => {
+        el.style.color = config.text_color || defaultConfig.text_color;
+      });
+
+      // Apply primary color to gradient elements
+      const header = document.querySelector('header');
+      if (header) {
+        header.style.background = `linear-gradient(135deg, ${lightenColor(config.primary_color || defaultConfig.primary_color, 20)} 0%, ${config.primary_color || defaultConfig.primary_color} 100%)`;
+      }
+
+      // Apply to benefit cards
+      document.querySelectorAll('.benefit-card').forEach(card => {
+        card.style.background = `linear-gradient(135deg, ${lightenColor(config.primary_color || defaultConfig.primary_color, 20)} 0%, ${config.primary_color || defaultConfig.primary_color} 100%)`;
+      });
+
+      // Apply secondary color to progress bar
+      const progressBar = document.querySelector('.bg-black.py-3');
+      if (progressBar) {
+        progressBar.style.backgroundColor = config.secondary_color || defaultConfig.secondary_color;
+      }
+
+      // Apply to completion button
+      const restartBtn = document.getElementById('restart-btn');
+      if (restartBtn) {
+        restartBtn.style.backgroundColor = config.secondary_color || defaultConfig.secondary_color;
+      }
+    }
+
+    function lightenColor(color, percent) {
+      const num = parseInt(color.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = (num >> 16) + amt;
+      const G = (num >> 8 & 0x00FF) + amt;
+      const B = (num & 0x0000FF) + amt;
+      return '#' + (0x1000000 +
+        (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+        (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+        (B < 255 ? (B < 1 ? 0 : B) : 255)
+      ).toString(16).slice(1);
+    }
+
+    // Drag and Drop functionality
+    function initDragAndDrop() {
+      const benefitCards = document.querySelectorAll('.benefit-card');
+      const employeeCards = document.querySelectorAll('.employee-card');
+
+      benefitCards.forEach(card => {
+        card.addEventListener('dragstart', handleDragStart);
+        card.addEventListener('dragend', handleDragEnd);
+        
+        // Touch support
+        card.addEventListener('touchstart', handleTouchStart, { passive: false });
+        card.addEventListener('touchmove', handleTouchMove, { passive: false });
+        card.addEventListener('touchend', handleTouchEnd);
+      });
+
+      employeeCards.forEach(card => {
+        card.addEventListener('dragover', handleDragOver);
+        card.addEventListener('dragleave', handleDragLeave);
+        card.addEventListener('drop', handleDrop);
+      });
+    }
+
+    function handleDragStart(e) {
+      draggedElement = e.target.closest('.benefit-card');
+      draggedElement.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', draggedElement.dataset.benefit);
+    }
+
+    function handleDragEnd(e) {
+      if (draggedElement) {
+        draggedElement.classList.remove('dragging');
+        draggedElement = null;
+      }
+      document.querySelectorAll('.employee-card').forEach(card => {
+        card.classList.remove('drag-over');
+      });
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      const card = e.target.closest('.employee-card');
+      if (card && card.dataset.matched !== 'true') {
+        card.classList.add('drag-over');
+      }
+    }
+
+    function handleDragLeave(e) {
+      const card = e.target.closest('.employee-card');
+      if (card) {
+        card.classList.remove('drag-over');
+      }
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      const employeeCard = e.target.closest('.employee-card');
+      if (!employeeCard || employeeCard.dataset.matched === 'true') return;
+
+      const benefit = e.dataTransfer.getData('text/plain');
+      const correctBenefit = employeeCard.dataset.correct;
+
+      employeeCard.classList.remove('drag-over');
+
+      if (benefit === correctBenefit) {
+        handleCorrectMatch(employeeCard, draggedElement);
+      } else {
+        handleIncorrectMatch(employeeCard);
+      }
+    }
+
+    // Touch support
+    let touchStartX, touchStartY, touchClone;
+
+    function handleTouchStart(e) {
+      const card = e.target.closest('.benefit-card');
+      if (!card || card.style.display === 'none') return;
+      
+      e.preventDefault();
+      draggedElement = card;
+      
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      
+      touchClone = card.cloneNode(true);
+      touchClone.style.position = 'fixed';
+      touchClone.style.zIndex = '1000';
+      touchClone.style.width = card.offsetWidth + 'px';
+      touchClone.style.opacity = '0.8';
+      touchClone.style.pointerEvents = 'none';
+      touchClone.style.left = (touch.clientX - card.offsetWidth / 2) + 'px';
+      touchClone.style.top = (touch.clientY - 30) + 'px';
+      document.body.appendChild(touchClone);
+      
+      card.classList.add('dragging');
+    }
+
+    function handleTouchMove(e) {
+      if (!touchClone) return;
+      e.preventDefault();
+      
+      const touch = e.touches[0];
+      touchClone.style.left = (touch.clientX - touchClone.offsetWidth / 2) + 'px';
+      touchClone.style.top = (touch.clientY - 30) + 'px';
+      
+      // Highlight drop zones
+      const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+      document.querySelectorAll('.employee-card').forEach(card => card.classList.remove('drag-over'));
+      
+      const employeeCard = elemBelow?.closest('.employee-card');
+      if (employeeCard && employeeCard.dataset.matched !== 'true') {
+        employeeCard.classList.add('drag-over');
+      }
+    }
+
+    function handleTouchEnd(e) {
+      if (!touchClone || !draggedElement) return;
+      
+      const touch = e.changedTouches[0];
+      const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+      const employeeCard = elemBelow?.closest('.employee-card');
+      
+      if (employeeCard && employeeCard.dataset.matched !== 'true') {
+        const benefit = draggedElement.dataset.benefit;
+        const correctBenefit = employeeCard.dataset.correct;
+        
+        employeeCard.classList.remove('drag-over');
+        
+        if (benefit === correctBenefit) {
+          handleCorrectMatch(employeeCard, draggedElement);
+        } else {
+          handleIncorrectMatch(employeeCard);
+        }
+      }
+      
+      if (touchClone) {
+        touchClone.remove();
+        touchClone = null;
+      }
+      
+      if (draggedElement) {
+        draggedElement.classList.remove('dragging');
+        draggedElement = null;
+      }
+      
+      document.querySelectorAll('.employee-card').forEach(card => card.classList.remove('drag-over'));
+    }
+
+    function handleCorrectMatch(employeeCard, benefitCard) {
+      const employeeId = employeeCard.id.split('-')[1];
+      
+      // Update employee card
+      employeeCard.dataset.matched = 'true';
+      employeeCard.classList.add('correct');
+      
+      // Hide stress indicator and stressor
+      const statusEl = document.getElementById(`status-${employeeId}`);
+      const stressorEl = document.getElementById(`stressor-${employeeId}`);
+      const dropzoneEl = document.getElementById(`dropzone-${employeeId}`);
+      const successEl = document.getElementById(`success-${employeeId}`);
+      
+      if (statusEl) {
+        statusEl.innerHTML = `
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+          </svg>
+          <span class="text-xs font-semibold">RETAINED</span>
+        `;
+        statusEl.classList.remove('bg-pink-100', 'text-pink-600');
+        statusEl.classList.add('bg-green-100', 'text-green-700');
+      }
+      
+      if (stressorEl) stressorEl.classList.add('hidden');
+      if (dropzoneEl) {
+        dropzoneEl.innerHTML = `
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-white/30 flex items-center justify-center">
+              <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+              </svg>
+            </div>
+            <span class="text-white font-semibold text-sm">${benefitCard.querySelector('h3').textContent}</span>
+          </div>
+        `;
+        dropzoneEl.classList.remove('border-dashed', 'border-gray-200');
+        dropzoneEl.classList.add('bg-black/20', 'border-transparent');
+      }
+      if (successEl) successEl.classList.remove('hidden');
+      
+      // Hide benefit card
+      benefitCard.style.display = 'none';
+      
+      // Update score
+      score++;
+      updateScore();
+      
+      // Check for completion
+      if (score === 3) {
+        setTimeout(() => {
+          document.getElementById('completion-overlay').classList.remove('hidden');
+        }, 800);
+      }
+    }
+
+    function handleIncorrectMatch(employeeCard) {
+      employeeCard.classList.add('incorrect');
+      setTimeout(() => {
+        employeeCard.classList.remove('incorrect');
+      }, 500);
+    }
+
+    function updateScore() {
+      document.getElementById('score-label').textContent = `${score}/3 Retained`;
+      
+      for (let i = 1; i <= score; i++) {
+        const scoreEl = document.getElementById(`score-${i}`);
+        if (scoreEl) {
+          scoreEl.classList.remove('bg-white/20');
+          scoreEl.classList.add('gradient-yellow');
+          scoreEl.innerHTML = `
+            <svg class="w-4 h-4 text-black" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+            </svg>
+          `;
+        }
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      
+      // Reset score display
+      document.getElementById('score-label').textContent = '0/3 Retained';
+      for (let i = 1; i <= 3; i++) {
+        const scoreEl = document.getElementById(`score-${i}`);
+        if (scoreEl) {
+          scoreEl.classList.add('bg-white/20');
+          scoreEl.classList.remove('gradient-yellow');
+          scoreEl.innerHTML = `<span class="text-white/50 text-xs">${i}</span>`;
+        }
+      }
+      
+      // Reset employee cards
+      document.querySelectorAll('.employee-card').forEach((card, index) => {
+        const id = index + 1;
+        card.dataset.matched = 'false';
+        card.classList.remove('correct');
+        card.style.background = '';
+        
+        // Reset status
+        const statusEl = document.getElementById(`status-${id}`);
+        if (statusEl) {
+          statusEl.innerHTML = `
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+            <span class="text-xs font-semibold">HIGH RISK</span>
+          `;
+          statusEl.classList.add('bg-pink-100', 'text-pink-600');
+          statusEl.classList.remove('bg-green-100', 'text-green-700');
+        }
+        
+        // Show stressor
+        const stressorEl = document.getElementById(`stressor-${id}`);
+        if (stressorEl) stressorEl.classList.remove('hidden');
+        
+        // Reset dropzone
+        const dropzoneEl = document.getElementById(`dropzone-${id}`);
+        if (dropzoneEl) {
+          dropzoneEl.innerHTML = `<span class="text-xs text-gray-400 font-medium">Drop benefit here</span>`;
+          dropzoneEl.classList.add('border-dashed', 'border-gray-200');
+          dropzoneEl.classList.remove('bg-black/20', 'border-transparent');
+        }
+        
+        // Hide success message
+        const successEl = document.getElementById(`success-${id}`);
+        if (successEl) successEl.classList.add('hidden');
+      });
+      
+      // Show all benefit cards
+      document.querySelectorAll('.benefit-card').forEach(card => {
+        card.style.display = '';
+      });
+      
+      // Hide completion overlay
+      document.getElementById('completion-overlay').classList.add('hidden');
+      
+      // Reapply config colors
+      applyConfig();
+    }
+
+    // Initialize
+    document.getElementById('restart-btn').addEventListener('click', resetGame);
+    initDragAndDrop();
+    applyConfig();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d23932e1678bc4b',t:'MTc3MTgxNjY5Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
